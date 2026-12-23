@@ -23,28 +23,31 @@ html,body{margin:0;padding:0;background:var(--bg);color:var(--t1);
   font-family:-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;
   -webkit-font-smoothing:antialiased}
 body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
-.wrap{max-width:520px;margin:0 auto;padding:8px 16px 0}
+/* 顶部留白：避开 Scriptable 浮在网页上的 ✕ 和分享按钮 */
+.wrap{max-width:520px;margin:0 auto;padding:88px 16px 0}
 
 /* header */
-.hd{display:flex;align-items:center;justify-content:space-between;padding-top:6px}
+.hd{display:flex;align-items:center;justify-content:space-between;padding-top:0}
 .hd h1{font-size:24px;font-weight:700;margin:0;letter-spacing:.5px}
 .hd .sub{font-size:11px;color:var(--t3);margin-top:3px}
-.refresh{width:38px;height:38px;border-radius:19px;background:var(--brand-soft);
-  display:flex;align-items:center;justify-content:center;border:0;color:var(--brand);font-size:17px;font-weight:600}
+.refresh{width:34px;height:34px;border-radius:17px;background:var(--brand-soft);
+  display:flex;align-items:center;justify-content:center;border:0;color:var(--brand);font-size:16px;font-weight:600;
+  touch-action:manipulation}
 .refresh:active{opacity:.6}
 
 /* chips */
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:8px 14px;border-radius:999px;
-  font-size:13px;font-weight:500;color:var(--t2);background:var(--card);font-family:inherit;cursor:pointer;
-  border:.5px solid var(--line);box-shadow:0 1px 3px rgba(27,42,107,.04);white-space:nowrap;-webkit-appearance:none}
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:9px 15px;border-radius:999px;
+  font-size:13.5px;font-weight:500;color:var(--t2);background:var(--card);font-family:inherit;cursor:pointer;
+  border:.5px solid var(--line);box-shadow:0 1px 3px rgba(27,42,107,.04);white-space:nowrap;
+  -webkit-appearance:none;touch-action:manipulation}
 .chip .ico{font-size:11px}
 .chip.on{background:var(--brand);color:#fff;border-color:transparent;
   font-weight:600;box-shadow:0 4px 10px rgba(27,42,107,.22)}
 
 /* range line */
-.rline{display:flex;align-items:center;justify-content:space-between;margin:12px 0 12px}
+.rline{display:flex;align-items:center;justify-content:space-between;margin:6px 0 12px}
 .rline .left{display:flex;align-items:center;gap:6px}
 .rline .date{font-size:12px;color:var(--t2)}
 .badge{font-size:10px;font-weight:600;color:#B26B00;background:#FFF4E0;border-radius:999px;padding:2px 7px}
@@ -111,7 +114,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 /* tabbar */
 .tabbar{position:fixed;left:0;right:0;bottom:0;display:flex;background:rgba(255,255,255,.96);
   backdrop-filter:blur(10px);border-top:.5px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:30}
-.tabbar button{flex:1;border:0;background:none;padding:8px 0 7px;display:flex;flex-direction:column;
+.tabbar button{flex:1;border:0;background:none;padding:8px 0 7px;display:flex;flex-direction:column;touch-action:manipulation;
   align-items:center;gap:3px;color:var(--t3);font-size:10px;font-weight:500}
 .tabbar button.on{color:var(--brand)}
 .tabbar .ti{font-size:19px;line-height:1}
@@ -138,14 +141,16 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 
 /* loading / empty */
 .state{text-align:center;padding:80px 0;color:var(--t2);font-size:13px}
-.loading{position:fixed;top:6px;left:0;right:0;display:none;justify-content:center;z-index:20}
+.loading{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(82px + env(safe-area-inset-bottom));
+  display:none;align-items:center;gap:8px;z-index:25;background:rgba(17,28,51,.86);color:#fff;
+  font-size:12px;font-weight:500;padding:9px 15px;border-radius:999px;box-shadow:0 6px 18px rgba(17,28,51,.28)}
 .loading.on{display:flex}
-.spin{width:18px;height:18px;border-radius:50%;border:2px solid var(--brand-soft);border-top-color:var(--brand);animation:s .8s linear infinite}
+.spin{width:14px;height:14px;border-radius:50%;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;animation:s .8s linear infinite}
 @keyframes s{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
-<div class="loading" id="loading"><div class="spin"></div></div>
+<div class="loading" id="loading"><div class="spin"></div><span>取数中…</span></div>
 
 <div class="wrap" id="pageMain">
   <div class="hd">
@@ -153,7 +158,6 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
       <h1>护套产量</h1>
       <div class="sub">SPL 外护生产汇总</div>
     </div>
-    <button class="refresh" id="btnRefresh">↻</button>
   </div>
 
   <div class="chips" id="chips"></div>
@@ -163,7 +167,7 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
       <span class="date" id="rangeDate"></span>
       <span class="badge" id="offlineBadge" style="display:none">离线缓存</span>
     </div>
-    <span class="right">分组：型号</span>
+    <button class="refresh" id="btnRefresh" title="刷新">↻</button>
   </div>
 
   <div id="content"></div>
