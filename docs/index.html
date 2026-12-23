@@ -50,7 +50,9 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
       <li>打开 Scriptable，点 <b>产量</b> 运行即可看到数据。</li>
     </ol>
     <a class="btn" href="%E4%BA%A7%E9%87%8F.js" download>下载脚本（产量.js）</a>
-    <div class="tip">如果下载后文件名变成「产量.js.txt」，长按重命名，把最后的 .txt 去掉即可。</div>
+    <a class="btn2" href="#" id="copyBtn">复制脚本代码（下载失败时用这个）</a>
+    <div class="tip">如果下载后文件名变成「产量.js.txt」，长按重命名，把最后的 .txt 去掉即可。<br>
+      用「复制脚本代码」时：打开 Scriptable → 右上角 + → 长按空白代码区粘贴 → 把脚本名改成 <b>产量</b>。</div>
   </div>
 
   <div class="card">
@@ -64,5 +66,18 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
     <div class="tip">打开图标时手机要连公司 WiFi；不在公司会显示上次的数据，并标注「离线缓存」。</div>
   </div>
 </div>
+<script>
+document.getElementById('copyBtn').addEventListener('click', function(e){
+  e.preventDefault();
+  var self = this;
+  fetch('%E4%BA%A7%E9%87%8F.js').then(function(r){ return r.text(); }).then(function(t){
+    return navigator.clipboard.writeText(t);
+  }).then(function(){
+    self.textContent = '已复制，去 Scriptable 里粘贴';
+  }).catch(function(){
+    self.textContent = '复制失败，请用下载方式';
+  });
+});
+</script>
 </body>
 </html>
