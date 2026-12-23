@@ -2,7 +2,11 @@ name: probe
 on:
   workflow_dispatch:
 jobs:
-  p:
-    runs-on: macos-15
+  a:
+    runs-on: macos-latest
     steps:
-      - run: sw_vers; xcodebuild -version
+      - run: sw_vers
+  b:
+    runs-on: macos-13
+    steps:
+      - run: sw_vers
