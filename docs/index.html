@@ -42,7 +42,7 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
   <div class="head">
     <img src="icon.png" alt="icon">
     <div>
-      <h1>护套产量</h1>
+      <h1>产量 · 光纤对账</h1>
       <p>SPL 外护生产汇总 · iPhone 安装教程</p>
     </div>
   </div>
@@ -104,7 +104,30 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
   </div>
 
   <div class="card">
-    <h2><span class="num">4</span>每天怎么用</h2>
+    <h2><span class="num">4</span>再装一个：光纤对账</h2>
+    <p class="sub">装法和上面完全一样，只是脚本和图标换成这一套</p>
+    <ol>
+      <li>点下面这个 <b>复制光纤对账脚本</b> 按钮，提示「已复制」就对了。</li>
+      <li>回桌面打开 <b>Scriptable</b> → 点右上角 <em>＋</em> → 点一下屏幕中间空白处 → <b>长按</b> → <b>粘贴</b>。</li>
+      <li>点左上角 <b>Untitled Script</b> → <b>Rename</b> → 输入 <em>光纤对账</em> → <b>Done</b>。</li>
+      <li>点一下 <b>光纤对账</b> 跑一次：第一次会弹窗要<b>公司系统登录密码</b>（就是你登 ERP 的 4 位密码），输一次就行，只存在手机本地，不上传。</li>
+      <li>看到靛蓝看板（写着「光纤对账」，下面是已到货 990.81 万这类数字）就成功，<b>点左上角 ✕</b> 关掉。</li>
+      <li>回「快捷指令」App → 新建 → <b>运行脚本</b> → 脚本选 <em>光纤对账</em> → 命名「光纤对账」→ 长按 → <b>分享</b> → <b>添加到主屏幕</b> → 图标选下面这张「光纤对账」方图。</li>
+    </ol>
+    <div class="ico">
+      <img src="icon2.png" alt="LFOT 光纤对账 图标">
+      <span>桌面图标长这样：<br>靛蓝底 · LFOT · 光纤对账</span>
+    </div>
+    <a class="btn2" href="icon2.png" download>保存图标到相册</a>
+    <button class="btn" id="copyBtn2">复制光纤对账脚本</button>
+    <div class="tip">
+      这个看板里：上层是<b>已到货 / 订单需求 / 计划排产 / 已采购 / 光纤在库</b>和三个差异、两个覆盖率；
+      下面按<b>周 / 月 / 季度 / 年</b>列每个周期的到货和差异；点底部「更多」看<b>生产用量、非正常压库、在库明细</b>。<br>
+      登录令牌 30 天自动续：到期后会再问你一次密码，输一次又管 30 天。
+    </div>
+  </div>
+  <div class="card">
+    <h2><span class="num">5</span>每天怎么用（产量）</h2>
     <ol>
       <li>手机连上<b>公司 WiFi</b>，点桌面「产量」图标。</li>
       <li>顶部八个方块选时间：<b>今日 / 昨日 / 前日 / 上前日 / 本周 / 上周 / 本月 / 上月</b>，按钮下面那行小字会显示这次查的<b>具体起止时刻</b>。</li>
@@ -125,6 +148,9 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
       <li><b>打开白屏或转圈不停</b>：关掉重开一次；还不行就确认 WiFi 能打开报表网页。</li>
       <li><b>查不到某个区间</b>：那段时间没有产量记录，或刚好服务器在维护。</li>
       <li><b>主屏幕图标点了没反应</b>：进快捷指令点一下「产量」试运行，能跑通说明图标没问题，重开一次桌面图标。</li>
+      <li><b>光纤对账弹「密码不对」</b>：输的是登 ERP 的那个密码；输错两次就重开一次图标再输。</li>
+      <li><b>光纤对账提示「读不到数据」</b>：多半是没连公司 WiFi，或服务器在维护；连上 WiFi 后点右上角箭头刷新。</li>
+      <li><b>两个图标分不清</b>：一个写「产量」，一个写「光纤对账」，图标上的字不一样。</li>
     </ol>
   </div>
 
@@ -142,6 +168,19 @@ btn.addEventListener('click', function(){
     self.textContent = '已复制 ✓ 去 Scriptable 里粘贴';
   }).catch(function(){
     self.textContent = '复制失败，请用下面「下载脚本文件」';
+  });
+});
+var btn2 = document.getElementById('copyBtn2');
+if (btn2) btn2.addEventListener('click', function(){
+  var self = btn2;
+  self.textContent = '正在复制…';
+  fetch('%E5%85%89%E7%BA%A4%E5%AF%B9%E8%B4%A6.js', {cache:'no-store'}).then(function(r){ return r.text(); }).then(function(t){
+    if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(t);
+    throw new Error('no clipboard');
+  }).then(function(){
+    self.textContent = '已复制 ✓ 去 Scriptable 里粘贴';
+  }).catch(function(){
+    self.textContent = '复制失败，请用「下载脚本文件」';
   });
 });
 </script>
