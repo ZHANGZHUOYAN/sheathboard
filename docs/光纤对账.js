@@ -396,8 +396,18 @@ const K_TOKEN = "fiber_token"
 const K_EXP = "fiber_token_exp"
 const K_MD5 = "fiber_pwmd5"
 
+/* 钥匙串安全读写：iOS 里 key 不存在时 Keychain.get 会抛错，必须兜住 */
+function kget(k) {
+  try { const v = Keychain.get(k); return v == null ? null : v } catch (e) { return null }
+}
+function kset(k, v) {
+  try { Keychain.set(String(v), k); return true } catch (e) { return false }
+}
+function kdel(k) {
+  try { Keychain.remove(k); return true } catch (e) { return false }
+}
 function base() {
-  const v = Keychain.get("fiber_base")
+  const v = kget("fiber_base")
   return (v && v.trim()) ? v.trim() : BASE_DEFAULT
 }
 
@@ -505,8 +515,8 @@ function md5(str) {
 /* ---------------- 登录 ---------------- */
 function saveToken(tok, expSec) {
   try {
-    Keychain.set(tok, K_TOKEN)
-    Keychain.set(String(Date.now() + (Number(expSec || 2591999) - 300) * 1000), K_EXP)
+    kset(K_TOKEN, tok)
+    kset(K_EXP, String(Date.now() + (Number(expSec || 2591999) - 300) * 1000))
   } catch (e) {}
 }
 
@@ -546,11 +556,11 @@ async function askPassword() {
 
 async function getToken(force) {
   if (!force) {
-    const t = Keychain.get(K_TOKEN)
-    const e = Number(Keychain.get(K_EXP) || 0)
+    const t = kget(K_TOKEN)
+    const e = Number(kget(K_EXP) || 0)
     if (t && e && Date.now() < e) return t
   }
-  const saved = Keychain.get(K_MD5)
+  const saved = kget(K_MD5)
   if (saved) {
     const t = await doLogin(saved)
     if (t) return t
@@ -566,12 +576,12 @@ async function getToken(force) {
   const md = md5(pw)
   const t = await doLogin(md)
   if (!t) throw new Error("密码不对，或者服务器连不上")
-  try { Keychain.set(md, K_MD5) } catch (e) {}
+  kset(K_MD5, md)
   return t
 }
 
 /* ---------------- 取数 ---------------- */
-function wait(ms) { return new Promise(function (r) { Timer.schedule(ms, false, r) }) }
+function wait(ms) { return new Promise(function (res) { Timer.schedule(ms / 1000, false, res) }) }
 
 async function getJSON(path, tok, label) {
   const tag = label || "数据"
@@ -848,11 +858,13 @@ async function main() {
       a.addAction("关闭")
       const pick = await a.present()
       if (pick === 0) {
-        Pasteboard.copy(a.message)
-        const n = new Notification()
-        n.title = "已复制自查结果"
-        n.body = "发给大哥（我）就行"
-        n.schedule()
+        try { Pasteboard.copy(a.message) } catch (e) {}
+        try {
+          const n = new Notification()
+          n.title = "已复制自查结果"
+          n.body = "发给大哥（我）就行"
+          n.schedule()
+        } catch (e) {}
       }
       return
     }
