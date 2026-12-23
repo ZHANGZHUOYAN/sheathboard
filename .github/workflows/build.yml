@@ -1,0 +1,49 @@
+﻿name: build-ipa
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - name: 取工程
+        run: |
+          curl -L -sS -o app.zip "https://aka.doubaocdn.com/s/t2XJt60V7R"
+          unzip -q -o app.zip
+          ls -la
+      - name: 装 xcodegen
+        run: brew install xcodegen
+      - name: 生成工程
+        run: |
+          cd SheathBoard
+          xcodegen generate
+      - name: 编译（不签名）
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project SheathBoard/SheathBoard.xcodeproj \
+            -scheme SheathBoard \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+      - name: 打成 ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/Build/Products/Release-iphoneos/SheathBoard.app out/Payload/
+          cd out
+          zip -qry ../SheathBoard.ipa Payload
+          cd ..
+          ls -lh SheathBoard.ipa
+      - name: 上传 ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: SheathBoard-ipa
+          path: SheathBoard.ipa
