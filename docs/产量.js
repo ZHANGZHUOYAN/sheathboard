@@ -507,7 +507,7 @@ window.__APP__ = /*DATA*/ null;
 
 function tplCacheFile() {
   const fm = FileManager.local()
-  return fm.joinPath(fm.documentsDirectory(), "sheathboard_tpl.html")
+  return fm.joinPath(fm.documentsDirectory(), "sheathboard_tpl_v2.html")
 }
 
 function readTplCache() {
@@ -640,7 +640,7 @@ function daysBetween(s, e) {
 
 function cachePath() {
   const fm = FileManager.local()
-  return fm.joinPath(fm.documentsDirectory(), "sheathboard_cache.json")
+  return fm.joinPath(fm.documentsDirectory(), "sheathboard_cache_v2.json")
 }
 
 function readCache() {
