@@ -639,6 +639,7 @@ async function buildData() {
 }
 
 async function main() {
+  const tplPromise = loadTemplate()
   let app
   try {
     app = await buildData()
@@ -657,7 +658,7 @@ async function main() {
     }
   }
 
-  const tpl = await loadTemplate()
+  const tpl = await tplPromise
   const html = tpl.replace("/*DATA*/ null", function () { return JSON.stringify(app) })
   const wv = new WebView()
 
