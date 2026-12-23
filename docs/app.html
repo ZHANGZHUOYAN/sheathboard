@@ -30,8 +30,8 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .refresh:active{opacity:.6}
 
 /* chips */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.chips::-webkit-scrollbar{display:none}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 0 2px}
+.chips .chip{width:100%;justify-content:center}
 .chip{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:9px 15px;border-radius:999px;
   font-size:13.5px;font-weight:500;color:var(--t2);background:var(--card);font-family:inherit;cursor:pointer;
   border:.5px solid var(--line);box-shadow:0 1px 3px rgba(27,42,107,.04);white-space:nowrap;
@@ -230,12 +230,11 @@ window.__APP__ = /*DATA*/ null;
     return p.join('.');
   }
   function coreMain(km){
-    if (km >= 10000) return {v:(km/10000).toFixed(2), u:'万'};
-    return {v:fmtNum(km,0), u:'km'};
+    return {v:(km/10000).toFixed(2), u:'万芯公里'};
   }
   function coreSub(km){
-    if (km >= 10000) return (km/10000).toFixed(2)+' 万';
-    return fmtNum(km,0)+' km';
+    if (km >= 10000) return (km/10000).toFixed(2)+' 万芯公里';
+    return fmtNum(km,0)+' 芯公里';
   }
   function sum(list, f){ var s=0; for(var i=0;i<list.length;i++) s+=f(list[i]); return s; }
 
@@ -259,19 +258,26 @@ window.__APP__ = /*DATA*/ null;
     if (key === 'custom'){ openSheet(); return; }
     var p = preset(key);
     if (!APP.data[key] && p && p.start){
-      fetchRange(p.start.slice(0,10), p.end.slice(0,10), key);
+      fetchRange(p.start, p.end, key);
       return;
     }
     state.key = key;
     renderAll();
   };
 
+  function fmtDT(s){ return s.slice(0,10).replace(/-/g,'/') + ' ' + s.slice(11,16); }
+  function fmtDTend(s, startStr){
+    var sameYear = s.slice(0,4) === startStr.slice(0,4);
+    var dp = sameYear ? s.slice(5,10).replace('-','/') : s.slice(0,10).replace(/-/g,'/');
+    return dp + ' ' + s.slice(11,16);
+  }
   function renderDate(){
     var p = preset(state.key);
     var d = APP.data[state.key];
     var el = document.getElementById('rangeDate');
-    if (p && p.start && p.end) el.textContent = p.start.slice(0,10).replace(/-/g,'/')+' — '+p.end.slice(0,10).replace(/-/g,'/');
-    else if (d) el.textContent = d.startText+' — '+d.endText;
+    if (d && d.startText) el.textContent = d.startText + ' — ' + d.endText;
+    else if (p && p.start) el.textContent = fmtDT(p.start) + ' — ' + fmtDTend(p.end, p.start);
+    else el.textContent = '';
     document.getElementById('offlineBadge').style.display = APP.offline ? '' : 'none';
   }
 
@@ -288,6 +294,7 @@ window.__APP__ = /*DATA*/ null;
     var avgCore = len>0 ? core/len : 0;
     var m = coreMain(core);
     var days = d.days||1;
+    var daysTxt = (Math.abs(days-Math.round(days))<0.05) ? String(Math.round(days)) : days.toFixed(1);
 
     var sorted = d.models.slice().sort(function(a,b){ return state.sortCore ? b[1]-a[1] : b[2]-a[2]; });
     var maxv = state.sortCore ? sorted[0][1] : sorted[0][2];
@@ -314,7 +321,7 @@ window.__APP__ = /*DATA*/ null;
       + '<div class="lab">芯公里总计</div>'
       + '<div class="big"><b>'+m.v+'</b><span>'+m.u+'</span></div>'
       + '<div class="foot"><span class="k">日均</span><span class="v">'+coreSub(core/days)+'</span>'
-      + '<span class="k">芯公里</span><span class="d">· 共 '+days+' 天</span></div>'
+      + '<span class="d">· 共 '+days+' 天</span></div>'
       + '</div>'
       + '<div class="duo">'
       + '  <div class="card mini"><div class="t">皮长总计</div>'
@@ -354,7 +361,7 @@ window.__APP__ = /*DATA*/ null;
   function openSheet(){
     var d = APP.data[state.key];
     var s = document.getElementById('dStart'), e = document.getElementById('dEnd');
-    if (d){ s.value = d.startText.replace(/\//g,'-'); e.value = d.endText.replace(/\//g,'-'); }
+    if (d && d.s){ s.value = d.s.slice(0,10); e.value = d.e.slice(0,10); }
     document.getElementById('mask').classList.add('on');
     document.getElementById('sheet').classList.add('on');
   }
@@ -392,14 +399,14 @@ window.__APP__ = /*DATA*/ null;
     }
     var url = state.base.replace(/\/+$/,'') + '/cloud/discreteapi/sheathReport/sheathOutPut';
     var body = 'method=searchInfo'
-      + '&startTime=' + encodeURIComponent(s + ' 00:00:00')
-      + '&endTime=' + encodeURIComponent(e + ' 23:59:59')
+      + '&startTime=' + encodeURIComponent(s)
+      + '&endTime=' + encodeURIComponent(e)
       + '&cProdCodeStr=&cProdModelStr=&orderNum=&splIds=';
     fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
       .then(function(r){ return r.json(); })
       .then(function(j){
         if (j.code !== 200) throw new Error(j.msg||'查询失败');
-        applyRange({ok:true, s:s, e:e, key:key, days:daysBetween(s,e), models:aggregate(j.data||[])});
+        applyRange({ok:true, s:s, e:e, key:key, days:spanDays(s,e), models:aggregate(j.data||[])});
       })
       .catch(function(err){
         applyRange({ok:false, msg:err.message});
@@ -413,9 +420,10 @@ window.__APP__ = /*DATA*/ null;
       return;
     }
     var ps = preset(res.key);
-    if (ps){ ps.start = res.s + ' 00:00:00'; ps.end = res.e + ' 23:59:59'; }
+    if (ps){ ps.start = res.s; ps.end = res.e; }
     APP.data[res.key] = {
-      startText: res.s.replace(/-/g,'/'), endText: res.e.replace(/-/g,'/'),
+      s: res.s, e: res.e,
+      startText: fmtDT(res.s), endText: fmtDTend(res.e, res.s),
       days: res.days, models: res.models
     };
     state.key = res.key;
@@ -428,8 +436,14 @@ window.__APP__ = /*DATA*/ null;
     if (!s || !e) return;
     if (s > e){ var t=s; s=e; e=t; }
     closeSheet();
-    fetchRange(s, e, 'custom');
+    fetchRange(s + ' 08:00:00', nextDayStr(e) + ' 08:00:00', 'custom');
   };
+
+  function nextDayStr(dstr){
+    var d = new Date(dstr.replace(/-/g,'/') + ' 12:00:00');
+    d.setDate(d.getDate()+1);
+    return ymd(d);
+  }
 
   function aggregate(rows){
     var map = {}, order = [];
@@ -444,18 +458,18 @@ window.__APP__ = /*DATA*/ null;
     return order.map(function(k){ return map[k]; });
   }
 
-  function daysBetween(s,e){
-    var a=new Date(s.replace(/-/g,'/')), b=new Date(e.replace(/-/g,'/'));
-    var d=Math.round((b-a)/86400000)+1;
-    return d>0?d:1;
+  function spanDays(s,e){
+    var a=new Date(s.replace(/-/g,'/')).getTime(), b=new Date(e.replace(/-/g,'/')).getTime();
+    var d=(b-a)/86400000;
+    if (!(d>0.02)) d=0.02;
+    return Math.round(d*100)/100;
   }
 
   function reloadCurrent(){
+    var d = APP.data[state.key];
+    if (d && d.s && d.e){ fetchRange(d.s, d.e, state.key); return; }
     var p = preset(state.key);
-    if (!p) return;
-    var s = p.start.slice(0,10), e = p.end.slice(0,10);
-    if (state.key==='custom'){ var d=APP.data.custom; s=d.startText.replace(/\//g,'-'); e=d.endText.replace(/\//g,'-'); }
-    fetchRange(s, e, state.key);
+    if (p && p.start) fetchRange(p.start, p.end, state.key);
   }
 
   // 更多页
