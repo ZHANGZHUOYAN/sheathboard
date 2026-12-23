@@ -3,6 +3,7 @@
 
 const BASE_DEFAULT = "http://192.168.0.180:8000"
 const API_PATH = "/cloud/discreteapi/sheathReport/sheathOutPut"
+const TEMPLATE_URL = "https://zhangzhuoyan.github.io/sheathboard/app.html"
 const TEMPLATE = `<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
@@ -36,8 +37,8 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:8px 14px;border-radius:999px;
-  font-size:13px;font-weight:500;color:var(--t2);background:var(--card);
-  border:.5px solid var(--line);box-shadow:0 1px 3px rgba(27,42,107,.04);white-space:nowrap}
+  font-size:13px;font-weight:500;color:var(--t2);background:var(--card);font-family:inherit;cursor:pointer;
+  border:.5px solid var(--line);box-shadow:0 1px 3px rgba(27,42,107,.04);white-space:nowrap;-webkit-appearance:none}
 .chip .ico{font-size:11px}
 .chip.on{background:var(--brand);color:#fff;border-color:transparent;
   font-weight:600;box-shadow:0 4px 10px rgba(27,42,107,.22)}
@@ -251,10 +252,21 @@ window.__APP__ = /*DATA*/ null;
       var p=APP.presets[i];
       var cls = (p.key===state.key)?'chip on':'chip';
       var ico = (p.key==='custom')?'<span class="ico"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" style="vertical-align:-1px"><rect x="3" y="5" width="18" height="16" rx="3" stroke="currentColor" stroke-width="2"/><path d="M8 3v4M16 3v4M3 10h18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></span>':'';
-      h += '<div class="'+cls+'" data-key="'+p.key+'">'+ico+p.title+'</div>';
+      h += '<button type="button" class="'+cls+'" onclick="__chip(\\''+p.key+'\\')">'+ico+p.title+'</button>';
     }
     document.getElementById('chips').innerHTML = h;
   }
+
+  window.__chip = function(key){
+    if (key === 'custom'){ openSheet(); return; }
+    var p = preset(key);
+    if (!APP.data[key] && p && p.start){
+      fetchRange(p.start.slice(0,10), p.end.slice(0,10), key);
+      return;
+    }
+    state.key = key;
+    renderAll();
+  };
 
   function renderDate(){
     var p = preset(state.key);
@@ -326,15 +338,6 @@ window.__APP__ = /*DATA*/ null;
 
   function renderAll(){ renderChips(); renderDate(); renderContent(); }
 
-  document.getElementById('chips').addEventListener('click', function(e){
-    var t = e.target.closest('.chip');
-    if (!t) return;
-    var key = t.getAttribute('data-key');
-    if (key === 'custom'){ openSheet(); return; }
-    state.key = key;
-    renderAll();
-  });
-
   document.getElementById('tab1').onclick = function(){
     document.getElementById('pageMain').style.display='';
     document.getElementById('pageMore').style.display='none';
@@ -382,12 +385,52 @@ window.__APP__ = /*DATA*/ null;
   function dmy(d){ return d.getFullYear()+'/'+pad(d.getMonth()+1)+'/'+pad(d.getDate()); }
   function pad(n){ return n<10?('0'+n):(''+n); }
 
+  function fetchRange(s, e, key){
+    var bridge = (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.sheathQuery);
+    document.getElementById('loading').classList.add('on');
+    if (bridge){
+      window.webkit.messageHandlers.sheathQuery.postMessage({s:s, e:e, key:key});
+      return;
+    }
+    var url = state.base.replace(/\\/+$/,'') + '/cloud/discreteapi/sheathReport/sheathOutPut';
+    var body = 'method=searchInfo'
+      + '&startTime=' + encodeURIComponent(s + ' 00:00:00')
+      + '&endTime=' + encodeURIComponent(e + ' 23:59:59')
+      + '&cProdCodeStr=&cProdModelStr=&orderNum=&splIds=';
+    fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j.code !== 200) throw new Error(j.msg||'查询失败');
+        applyRange({ok:true, s:s, e:e, key:key, days:daysBetween(s,e), models:aggregate(j.data||[])});
+      })
+      .catch(function(err){
+        applyRange({ok:false, msg:err.message});
+      });
+  }
+
+  function applyRange(res){
+    document.getElementById('loading').classList.remove('on');
+    if (!res || !res.ok){
+      alert('查询失败：' + ((res && res.msg) ? res.msg : '未知错误') + '\\n请确认手机已连公司 WiFi');
+      return;
+    }
+    var ps = preset(res.key);
+    if (ps){ ps.start = res.s + ' 00:00:00'; ps.end = res.e + ' 23:59:59'; }
+    APP.data[res.key] = {
+      startText: res.s.replace(/-/g,'/'), endText: res.e.replace(/-/g,'/'),
+      days: res.days, models: res.models
+    };
+    state.key = res.key;
+    renderAll();
+  }
+  window.__applyRange = applyRange;
+
   document.getElementById('shOk').onclick = function(){
     var s = document.getElementById('dStart').value, e = document.getElementById('dEnd').value;
     if (!s || !e) return;
     if (s > e){ var t=s; s=e; e=t; }
     closeSheet();
-    fetchCustom(s, e);
+    fetchRange(s, e, 'custom');
   };
 
   function aggregate(rows){
@@ -409,39 +452,12 @@ window.__APP__ = /*DATA*/ null;
     return d>0?d:1;
   }
 
-  function fetchCustom(s, e){
-    var url = state.base.replace(/\\/+$/,'') + '/cloud/discreteapi/sheathReport/sheathOutPut';
-    var body = 'method=searchInfo'
-      + '&startTime=' + encodeURIComponent(s + ' 00:00:00')
-      + '&endTime=' + encodeURIComponent(e + ' 23:59:59')
-      + '&cProdCodeStr=&cProdModelStr=&orderNum=&splIds=';
-    document.getElementById('loading').classList.add('on');
-    fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
-      .then(function(r){ return r.json(); })
-      .then(function(j){
-        if (j.code !== 200) throw new Error(j.msg||'查询失败');
-        var key='custom';
-        APP.presets.forEach(function(p){ if(p.key==='custom'){ p.start=s; p.end=e; } });
-        APP.data.custom = {
-          startText: s.replace(/-/g,'/'), endText: e.replace(/-/g,'/'),
-          days: daysBetween(s,e), models: aggregate(j.data||[]), reels: 0
-        };
-        state.key='custom';
-        APP.offline=false;
-        renderAll();
-      })
-      .catch(function(err){
-        alert('查询失败：' + err.message + '\\n请确认手机已连公司 WiFi');
-      })
-      .then(function(){ document.getElementById('loading').classList.remove('on'); });
-  }
-
   function reloadCurrent(){
     var p = preset(state.key);
     if (!p) return;
     var s = p.start.slice(0,10), e = p.end.slice(0,10);
     if (state.key==='custom'){ var d=APP.data.custom; s=d.startText.replace(/\\//g,'-'); e=d.endText.replace(/\\//g,'-'); }
-    fetchCustom(s, e);
+    fetchRange(s, e, state.key);
   }
 
   // 更多页
@@ -470,6 +486,16 @@ window.__APP__ = /*DATA*/ null;
 </body>
 </html>
 `
+
+async function loadTemplate() {
+  try {
+    const req = new Request(TEMPLATE_URL + "?t=" + Date.now())
+    req.timeoutInterval = 8
+    const t = await req.loadString()
+    if (t && t.indexOf("window.__APP__") >= 0 && t.indexOf("/*DATA*/ null") >= 0) return t
+  } catch (err) {}
+  return TEMPLATE
+}
 
 function pad2(n) { return n < 10 ? "0" + n : "" + n }
 function ymd(d) { return d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate()) }
@@ -563,26 +589,31 @@ function writeCache(app) {
 async function buildData() {
   const base = BASE_DEFAULT
   const ranges = buildRanges()
-  const presets = []
-  const data = {}
-  let failed = 0
-
-  for (const r of ranges) {
-    presets.push({
+  const presets = ranges.map(function (r) {
+    return {
       key: r.key, title: r.title,
       start: ymd(r.s) + " 00:00:00",
       end: ymd(r.e) + " 23:59:59"
-    })
-    try {
-      const rows = await fetchRows(base, r.s, r.e)
-      data[r.key] = {
-        startText: slash(ymd(r.s)),
-        endText: slash(ymd(r.e)),
-        days: daysBetween(r.s, r.e),
-        models: aggregate(rows)
-      }
-    } catch (err) {
-      failed++
+    }
+  })
+
+  const settled = await Promise.all(ranges.map(function (r) {
+    return fetchRows(base, r.s, r.e).then(function (rows) {
+      return { key: r.key, rows: rows }
+    }).catch(function () { return { key: r.key, rows: null } })
+  }))
+
+  const data = {}
+  let failed = 0
+  for (let i = 0; i < settled.length; i++) {
+    const r = ranges[i]
+    const got = settled[i]
+    if (!got.rows) { failed++; continue }
+    data[r.key] = {
+      startText: slash(ymd(r.s)),
+      endText: slash(ymd(r.e)),
+      days: daysBetween(r.s, r.e),
+      models: aggregate(got.rows)
     }
   }
 
@@ -626,8 +657,32 @@ async function main() {
     }
   }
 
-  const html = TEMPLATE.replace("/*DATA*/ null", function () { return JSON.stringify(app) })
+  const tpl = await loadTemplate()
+  const html = tpl.replace("/*DATA*/ null", function () { return JSON.stringify(app) })
   const wv = new WebView()
+
+  wv.addMessageHandler("sheathQuery", async function (msg) {
+    let q = msg
+    if (typeof msg === "string") {
+      try { q = JSON.parse(msg) } catch (err) { q = null }
+    }
+    let res
+    try {
+      if (!q || !q.s || !q.e) throw new Error("日期不完整")
+      const rows = await fetchRows(BASE_DEFAULT, new Date(q.s), new Date(q.e))
+      res = {
+        ok: true, s: q.s, e: q.e, key: q.key || "custom",
+        days: daysBetween(new Date(q.s), new Date(q.e)),
+        models: aggregate(rows)
+      }
+    } catch (err) {
+      res = { ok: false, msg: String((err && err.message) ? err.message : err) }
+    }
+    try {
+      await wv.evaluateJavaScript("window.__applyRange && window.__applyRange(" + JSON.stringify(res) + ")")
+    } catch (err) {}
+  })
+
   await wv.loadHTML(html)
   await wv.present(true)
 }
