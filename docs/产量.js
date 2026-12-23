@@ -491,13 +491,45 @@ window.__APP__ = /*DATA*/ null;
 </html>
 `
 
-async function loadTemplate() {
+function tplCacheFile() {
+  const fm = FileManager.local()
+  return fm.joinPath(fm.documentsDirectory(), "sheathboard_tpl.html")
+}
+
+function readTplCache() {
+  try {
+    const fm = FileManager.local()
+    const p = tplCacheFile()
+    if (!fm.fileExists(p)) return null
+    const t = fm.readString(p)
+    if (t && t.indexOf("/*DATA*/ null") >= 0) return t
+  } catch (err) {}
+  return null
+}
+
+function writeTplCache(t) {
+  try { FileManager.local().writeString(tplCacheFile(), t) } catch (err) {}
+}
+
+async function fetchRemoteTemplate() {
   try {
     const req = new Request(TEMPLATE_URL + "?t=" + Date.now())
-    req.timeoutInterval = 8
+    req.timeoutInterval = 4
     const t = await req.loadString()
     if (t && t.indexOf("window.__APP__") >= 0 && t.indexOf("/*DATA*/ null") >= 0) return t
   } catch (err) {}
+  return null
+}
+
+// 有缓存就先秒开（后台再悄悄更新缓存），没缓存才等线上模板
+async function loadTemplate() {
+  const cached = readTplCache()
+  if (cached) {
+    fetchRemoteTemplate().then(function (t) { if (t) writeTplCache(t) })
+    return cached
+  }
+  const remote = await fetchRemoteTemplate()
+  if (remote) { writeTplCache(remote); return remote }
   return TEMPLATE
 }
 
