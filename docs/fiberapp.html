@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>光纤对账</title>
+<style>
+  :root{
+    --indigo:#2E4FE0; --ink:#101828; --sub:#5A6478; --line:#E6EAF4; --bg:#F4F6FC;
+    --hero1:#1B2A6B; --hero2:#3A5BE0;
+    --green:#12835A; --red:#C0392B; --orange:#B4690E; --purple:#6B3FD4; --cyan:#0E7490;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:-apple-system,"PingFang SC","Helvetica Neue",Arial,sans-serif;}
+  .wrap{max-width:520px;margin:0 auto;padding:88px 14px 86px;}
+  .top{display:flex;align-items:flex-end;gap:8px;margin-bottom:12px}
+  .title{font-size:26px;font-weight:800;letter-spacing:.5px;line-height:1.15}
+  .subtitle{font-size:11px;color:var(--sub);margin-top:4px;letter-spacing:.3px}
+  .top .sp{flex:1}
+  .iconbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:#fff;
+    color:var(--indigo);font-size:15px;display:flex;align-items:center;justify-content:center;
+    touch-action:manipulation;cursor:pointer;padding:0}
+  /* 年份 / 粒度 */
+  .years{display:flex;gap:8px;margin-bottom:8px}
+  .years button{flex:1;height:32px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    color:var(--sub);font-size:13px;font-weight:600;touch-action:manipulation;cursor:pointer}
+  .years button.on{background:var(--indigo);border-color:var(--indigo);color:#fff}
+  .modes{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:10px}
+  .modes button{height:34px;border-radius:10px;border:1px solid var(--line);background:#fff;
+    color:var(--sub);font-size:13px;font-weight:600;touch-action:manipulation;cursor:pointer}
+  .modes button.on{background:var(--indigo);border-color:var(--indigo);color:#fff}
+  .rangebar{display:flex;align-items:center;gap:6px;margin:2px 2px 10px;font-size:11px;color:var(--sub)}
+  .rangebar .sp{flex:1}
+  .badge{font-size:10px;padding:2px 7px;border-radius:999px;background:#E8EDFF;color:var(--indigo);font-weight:600}
+  .badge.warn{background:#FFF3E0;color:#B4690E}
+  /* hero */
+  .hero{position:relative;overflow:hidden;border-radius:18px;padding:16px 18px;color:#fff;
+    background:linear-gradient(135deg,var(--hero1),var(--hero2));box-shadow:0 8px 20px rgba(27,42,107,.18)}
+  .hero .b1{position:absolute;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.08);right:-95px;top:-70px}
+  .hero .b2{position:absolute;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.06);right:-60px;bottom:-30px}
+  .hero .lab{font-size:12.5px;color:rgba(255,255,255,.85);position:relative}
+  .hero .big{display:flex;align-items:baseline;gap:5px;margin-top:4px;position:relative}
+  .hero .big b{font-size:38px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+  .hero .big span{font-size:14px;font-weight:600;color:rgba(255,255,255,.92)}
+  .hero .foot{display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:11.5px;position:relative;color:rgba(255,255,255,.9)}
+  .hero .foot i{font-style:normal;font-weight:700}
+  /* cards */
+  .duo{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .card{background:#fff;border:.5px solid var(--line);border-radius:14px;padding:12px 13px;
+    box-shadow:0 2px 8px rgba(27,42,107,.05)}
+  .card .t{font-size:11.5px;color:var(--sub)}
+  .card .n{display:flex;align-items:baseline;gap:3px;margin-top:3px}
+  .card .n b{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.2px}
+  .card .n i{font-style:normal;font-size:11px;color:var(--sub);font-weight:600}
+  .card .s{font-size:10.5px;color:var(--sub);margin-top:4px;line-height:1.5}
+  .card .s em{font-style:normal;font-weight:700;color:#3A465C}
+  .k-blue b{color:var(--indigo)} .k-purple b{color:var(--purple)}
+  .k-cyan b{color:var(--cyan)} .k-green b{color:var(--green)}
+  .k-orange b{color:var(--orange)}
+  /* diffs */
+  .diffs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .diff{background:#fff;border:.5px solid var(--line);border-radius:12px;padding:9px 10px}
+  .diff .l{font-size:10.5px;color:var(--sub)}
+  .diff .v{font-size:15px;font-weight:800;margin-top:3px;font-variant-numeric:tabular-nums}
+  .diff .f{font-size:9.5px;color:#8A93A6;margin-top:2px}
+  .pos{color:var(--green)} .neg{color:var(--red)}
+  .rates{display:flex;gap:8px;margin-top:8px}
+  .rate{flex:1;background:#fff;border:.5px solid var(--line);border-radius:12px;padding:8px 10px;
+    display:flex;align-items:center;justify-content:space-between}
+  .rate .l{font-size:11px;color:var(--sub)}
+  .rate .v{font-size:14px;font-weight:800;color:var(--indigo);font-variant-numeric:tabular-nums}
+  /* section */
+  .sec{margin-top:16px}
+  .sec-hd{display:flex;align-items:center;gap:8px;margin:0 2px 8px}
+  .sec-hd h2{font-size:14px;margin:0;font-weight:800}
+  .sec-hd .cnt{font-size:11px;color:var(--sub)}
+  .sec-hd .sp{flex:1}
+  .sortbtn{height:26px;padding:0 10px;border-radius:999px;border:1px solid var(--line);background:#fff;
+    color:var(--indigo);font-size:11px;font-weight:700;touch-action:manipulation;cursor:pointer}
+  .list{background:#fff;border:.5px solid var(--line);border-radius:14px;overflow:hidden;
+    box-shadow:0 2px 8px rgba(27,42,107,.05)}
+  .row{padding:10px 13px;border-bottom:.5px solid #F0F3FA}
+  .row:last-child{border-bottom:none}
+  .row .l1{display:flex;align-items:baseline;gap:6px}
+  .row .name{font-size:13px;font-weight:700}
+  .row .rng{font-size:10px;color:#8A93A6}
+  .row .sp{flex:1}
+  .row .val{font-size:13px;font-weight:800;font-variant-numeric:tabular-nums}
+  .row .unit{font-size:10px;color:var(--sub)}
+  .row .l2{display:flex;gap:10px;margin-top:4px;font-size:10.5px;color:var(--sub);flex-wrap:wrap}
+  .row .l2 em{font-style:normal;font-weight:700}
+  .bar{height:5px;border-radius:3px;background:#EEF1F9;margin-top:7px;overflow:hidden;position:relative}
+  .bar i{position:absolute;left:0;top:0;bottom:0;border-radius:3px;background:linear-gradient(90deg,#2E4FE0,#5C7BF5)}
+  .bar i.warn{background:linear-gradient(90deg,#E9A23B,#F2C266)}
+  .empty{text-align:center;color:var(--sub);font-size:12px;padding:34px 0}
+  .note{background:#fff;border:.5px solid var(--line);border-radius:14px;padding:12px 13px;font-size:11.5px;
+    color:var(--sub);line-height:1.75}
+  .note b{color:#3A465C}
+  /* 底部栏 */
+  .tabs{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
+    border-top:.5px solid var(--line);display:flex;padding:6px 0 22px;z-index:20}
+  .tabs button{flex:1;border:none;background:transparent;color:#9AA3B5;font-size:11px;font-weight:700;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:4px 0;touch-action:manipulation;cursor:pointer}
+  .tabs button .ic{font-size:17px;line-height:1}
+  .tabs button.on{color:var(--indigo)}
+  /* loading */
+  .loading{position:fixed;left:50%;bottom:88px;transform:translateX(-50%);background:rgba(16,24,40,.86);color:#fff;
+    font-size:12px;padding:8px 14px;border-radius:999px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:30}
+  .loading.on{opacity:1}
+  .tag{display:inline-block;font-size:9.5px;padding:1px 5px;border-radius:4px;background:#E8EDFF;color:var(--indigo);font-weight:700}
+  .tag.g{background:#E6F6EF;color:var(--green)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div>
+      <div class="title">光纤对账</div>
+      <div class="subtitle">SPL 采购光纤对账</div>
+    </div>
+    <div class="sp"></div>
+    <button class="iconbtn" id="btnRefresh" title="重新取数">↻</button>
+  </div>
+
+  <div id="pageMain">
+    <div class="years" id="years"></div>
+    <div class="modes" id="modes"></div>
+    <div class="rangebar">
+      <span id="rangeText">—</span>
+      <span class="sp"></span>
+      <span class="badge" id="offlineBadge" style="display:none">离线缓存</span>
+    </div>
+
+    <div class="hero">
+      <div class="b1"></div><div class="b2"></div>
+      <div class="lab">已到货（芯公里）</div>
+      <div class="big"><b id="heroVal">—</b><span>万芯公里</span></div>
+      <div class="foot">
+        <span>订单需求 <i id="heroSch">—</i> 万</span>
+        <span>到货覆盖率 <i id="heroRate">—</i></span>
+      </div>
+    </div>
+
+    <div class="duo">
+      <div class="card k-blue"><div class="t">订单需求（芯公里）</div>
+        <div class="n"><b id="vSch">—</b><i>万</i></div>
+        <div class="s" id="sSch">—</div></div>
+      <div class="card k-purple"><div class="t">计划排产（芯公里）</div>
+        <div class="n"><b id="vPlan">—</b><i>万</i></div>
+        <div class="s" id="sPlan">—</div></div>
+      <div class="card k-cyan"><div class="t">已采购（芯公里）</div>
+        <div class="n"><b id="vPur">—</b><i>万</i></div>
+        <div class="s" id="sPur">—</div></div>
+      <div class="card k-green"><div class="t">光纤在库（芯公里）</div>
+        <div class="n"><b id="vStock">—</b><i>万</i></div>
+        <div class="s" id="sStock">—</div></div>
+    </div>
+
+    <div class="diffs">
+      <div class="diff"><div class="l">采购差异</div><div class="v" id="dPur">—</div><div class="f">采购 − 需求</div></div>
+      <div class="diff"><div class="l">实际到货差异</div><div class="v" id="dRec">—</div><div class="f">到货 − 需求</div></div>
+      <div class="diff"><div class="l">ERP账务同步差异</div><div class="v" id="dSync">—</div><div class="f">到货 − 采购</div></div>
+    </div>
+    <div class="rates">
+      <div class="rate"><span class="l">采购覆盖率</span><span class="v" id="rPur">—</span></div>
+      <div class="rate"><span class="l">到货覆盖率</span><span class="v" id="rRec">—</span></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-hd">
+        <h2 id="periodTitle">周期汇总</h2>
+        <span class="cnt" id="periodCount">—</span>
+        <span class="sp"></span>
+        <button class="sortbtn" id="btnOrder">最新在上</button>
+      </div>
+      <div class="list" id="periodList"></div>
+    </div>
+  </div>
+
+  <div id="pageMore" style="display:none">
+    <div class="duo" style="margin-top:0">
+      <div class="card k-cyan"><div class="t">生产用量（芯公里）</div>
+        <div class="n"><b id="vUse">—</b><i>万</i></div>
+        <div class="s">全年级，按记录完成时间</div></div>
+      <div class="card k-orange"><div class="t">非正常压库（芯公里）</div>
+        <div class="n"><b id="vCable">—</b><i>万</i></div>
+        <div class="s">4919 入库单，按产品去重</div></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-hd"><h2>光纤在库明细</h2><span class="cnt" id="stockCount">—</span><span class="sp"></span></div>
+      <div class="list" id="stockList"></div>
+    </div>
+
+    <div class="sec">
+      <div class="sec-hd"><h2>口径说明</h2></div>
+      <div class="note">
+        <b>采购量</b>取 ERP 下单量；<b>到货量</b>取 SPL 已审核入库净额（入库 − 退货），均按采购单<b>承诺交期周</b>归集，差异仅供参考。<br>
+        <b>订单需求</b>：OEM 上传/自营新增的订单排产所需光纤；合同号 2 开头算 OEM，其余算自营。<br>
+        <b>计划排产</b>：按排产周归集；合同号含 BY 的算备库，不计入 OEM/自营。<br>
+        <b>已采购/在库</b>：采购单号 LF-/CG 开头的算自营，其余算 OEM。<br>
+        <b>按月/季度/年</b>为按周归集汇总（以周末所在月归属），采购和到货为全厂口径。<br>
+        <span id="updText">更新时间 —</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="tabs">
+  <button id="tab1" class="on"><span class="ic">▦</span>汇总</button>
+  <button id="tab2"><span class="ic">⋯</span>更多</button>
+</div>
+<div class="loading" id="loading">取数中…</div>
+
+<script>
+window.__APP__ = /*DATA*/ null;
+</script>
+<script>
+(function(){
+  var APP = window.__APP__ || {totals:{}, periods:{}, years:[], year:0, mode:'month', stockLines:[], updated:'—'};
+  var state = {year: APP.year, mode: APP.mode || 'month', desc: true};
+
+  function n2(v){ return (Number(v||0)/10000).toFixed(2); }
+  function raw(v){ return Number(v||0).toLocaleString('en-US',{maximumFractionDigits:1}); }
+  function signed(v){
+    var x = Number(v||0)/10000;
+    var s = (x>=0?'+':'−') + Math.abs(x).toFixed(2) + ' 万';
+    return s;
+  }
+  function cls(v){ var x=Number(v||0); return x>0?'pos':(x<0?'neg':''); }
+  function pct(a,b){ if(!Number(b)) return '—'; return (Number(a)/Number(b)*100).toFixed(1)+'%'; }
+
+  function renderYears(){
+    var h='';
+    (APP.years||[]).forEach(function(y){
+      h += '<button data-y="'+y+'"'+(y===state.year?' class="on"':'')+'>'+y+'</button>';
+    });
+    document.getElementById('years').innerHTML=h;
+    [].forEach.call(document.querySelectorAll('#years button'), function(b){
+      b.onclick=function(){ var y=Number(b.getAttribute('data-y')); if(y!==state.year) loadYear(y); };
+    });
+  }
+  function renderModes(){
+    var modes=[['week','按周'],['month','按月'],['quarter','按季度'],['year','按年']];
+    var h='';
+    modes.forEach(function(m){
+      h += '<button data-m="'+m[0]+'"'+(m[0]===state.mode?' class="on"':'')+'>'+m[1]+'</button>';
+    });
+    document.getElementById('modes').innerHTML=h;
+    [].forEach.call(document.querySelectorAll('#modes button'), function(b){
+      b.onclick=function(){ state.mode=b.getAttribute('data-m'); renderModes(); renderTotals(); renderPeriods(); };
+    });
+  }
+
+  function renderTotals(){
+    var t = APP.totals || {};
+    document.getElementById('heroVal').textContent = n2(t.received);
+    document.getElementById('heroSch').textContent = n2(t.schedule);
+    document.getElementById('heroRate').textContent = pct(t.received, t.schedule);
+
+    document.getElementById('vSch').textContent = n2(t.schedule);
+    document.getElementById('sSch').innerHTML = 'OEM <em>'+n2(t.scheduleOem)+'</em> · 自营 <em>'+n2(t.scheduleSelf)+'</em>';
+    document.getElementById('vPlan').textContent = n2(t.plan);
+    document.getElementById('sPlan').innerHTML = 'OEM <em>'+n2(t.planOem)+'</em> · 自营 <em>'+n2(t.planSelf)+'</em> · 备库 <em>'+n2(t.planStock)+'</em>';
+    document.getElementById('vPur').textContent = n2(t.purchase);
+    document.getElementById('sPur').innerHTML = 'OEM <em>'+n2(t.purchaseOem)+'</em> · 自营 <em>'+n2(t.purchaseSelf)+'</em>';
+    document.getElementById('vStock').textContent = n2(t.stockTotal);
+    document.getElementById('sStock').innerHTML = 'OEM <em>'+n2(t.stockOem)+'</em> · 自营 <em>'+n2(t.stockSelf)+'</em>';
+
+    var dp=document.getElementById('dPur'), dr=document.getElementById('dRec'), ds=document.getElementById('dSync');
+    dp.textContent = signed(t.purchaseDiff); dp.className='v '+cls(t.purchaseDiff);
+    dr.textContent = signed(t.receivedDiff); dr.className='v '+cls(t.receivedDiff);
+    ds.textContent = signed(t.receivedPurchaseDiff); ds.className='v '+cls(t.receivedPurchaseDiff);
+    document.getElementById('rPur').textContent = pct(t.purchase, t.schedule);
+    document.getElementById('rRec').textContent = pct(t.received, t.schedule);
+
+    document.getElementById('vUse').textContent = n2(t.usage);
+    document.getElementById('vCable').textContent = n2(t.cable);
+    document.getElementById('updText').textContent = '更新时间 ' + (APP.updated||'—') + '（'+state.year+' 年）';
+    document.getElementById('offlineBadge').style.display = APP.offline ? '' : 'none';
+    document.getElementById('rangeText').textContent = (APP.rangeText && APP.rangeText[state.mode]) || '—';
+    document.getElementById('periodTitle').textContent = ({week:'周汇总',month:'月汇总',quarter:'季度汇总',year:'年汇总'})[state.mode] || '周期汇总';
+  }
+
+  function renderPeriods(){
+    var rows = (APP.periods && APP.periods[state.mode]) || [];
+    var box = document.getElementById('periodList');
+    document.getElementById('periodCount').textContent = rows.length + ' 个周期';
+    if(!rows.length){ box.innerHTML='<div class="empty">这个年份还没有维护数据</div>'; return; }
+    var list = rows.slice();
+    if(state.desc) list.reverse();
+    var h='';
+    list.forEach(function(r){
+      var rate = r.schedule ? Math.min(1, r.received/r.schedule) : 0;
+      var warn = r.schedule && r.received < r.schedule;
+      h += '<div class="row">'
+        +  '<div class="l1"><span class="name">'+r.label+'</span>'
+        +  '<span class="rng">'+r.desc+'</span><span class="sp"></span>'
+        +  '<span class="val">'+n2(r.received)+'</span><span class="unit">万到货</span></div>'
+        +  '<div class="l2">'
+        +    '<span>需求 <em>'+n2(r.schedule)+'</em> 万</span>'
+        +    '<span>采购 <em>'+n2(r.purchase)+'</em> 万</span>'
+        +    '<span class="'+cls(r.purchaseDiff)+'">采购差异 '+(Number(r.purchaseDiff)>=0?'+':'−')+n2(Math.abs(r.purchaseDiff))+'</span>'
+        +  '</div>'
+        +  '<div class="bar"><i class="'+(warn?'warn':'')+'" style="width:'+(rate*100).toFixed(1)+'%"></i></div>'
+        + '</div>';
+    });
+    box.innerHTML=h;
+  }
+
+  function renderStock(){
+    var lines = APP.stockLines || [];
+    var box = document.getElementById('stockList');
+    document.getElementById('stockCount').textContent = lines.length + ' 个采购单行 · 合计 ' + n2(APP.totals && APP.totals.stockTotal) + ' 万芯公里';
+    if(!lines.length){ box.innerHTML='<div class="empty">没有在库记录</div>'; return; }
+    var h='';
+    lines.forEach(function(l){
+      h += '<div class="row">'
+        +  '<div class="l1"><span class="name" style="font-size:12px">'+l.po+'</span>'
+        +  (l.self?'<span class="tag g">自营</span>':'<span class="tag">OEM</span>')
+        +  '<span class="sp"></span><span class="val">'+raw(l.km)+'</span><span class="unit">km</span></div>'
+        +  '<div class="l2"><span>'+l.item+'</span><span>盘数 <em>'+l.reels+'</em></span></div>'
+        + '</div>';
+    });
+    box.innerHTML=h;
+  }
+
+  document.getElementById('btnOrder').onclick=function(){
+    state.desc=!state.desc;
+    this.textContent = state.desc ? '最新在上' : '最早在上';
+    renderPeriods();
+  };
+  document.getElementById('btnRefresh').onclick=function(){
+    document.getElementById('loading').classList.add('on');
+    if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fiberQuery){
+      window.webkit.messageHandlers.fiberQuery.postMessage({year:state.year});
+    } else {
+      location.reload();
+    }
+  };
+  document.getElementById('tab1').onclick=function(){
+    document.getElementById('pageMain').style.display='';
+    document.getElementById('pageMore').style.display='none';
+    this.classList.add('on'); document.getElementById('tab2').classList.remove('on');
+  };
+  document.getElementById('tab2').onclick=function(){
+    document.getElementById('pageMain').style.display='none';
+    document.getElementById('pageMore').style.display='';
+    this.classList.add('on'); document.getElementById('tab1').classList.remove('on');
+  };
+
+  function loadYear(y){
+    state.year = y;
+    document.getElementById('loading').classList.add('on');
+    if(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fiberQuery){
+      window.webkit.messageHandlers.fiberQuery.postMessage({year:y});
+    } else {
+      location.search = '?year='+y;
+    }
+  }
+
+  window.__applyApp = function(app){
+    if(!app) return;
+    APP = app;
+    state.year = APP.year; state.mode = APP.mode || state.mode;
+    document.getElementById('loading').classList.remove('on');
+    renderYears(); renderModes(); renderTotals(); renderPeriods(); renderStock();
+  };
+
+  renderYears(); renderModes(); renderTotals(); renderPeriods(); renderStock();
+})();
+</script>
+</body>
+</html>
