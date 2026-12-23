@@ -3,6 +3,6 @@ on:
   workflow_dispatch:
 jobs:
   p:
-    runs-on: ubuntu-latest
+    runs-on: macos-15
     steps:
-      - run: echo hello; uname -a
+      - run: sw_vers; xcodebuild -version
