@@ -564,27 +564,44 @@ async function getToken(force) {
 }
 
 /* ---------------- 取数 ---------------- */
-async function getJSON(path, tok) {
-  const r = new Request(base() + path)
-  r.timeoutInterval = 60
-  r.headers = { "Authorization": "Bearer " + tok, "Accept": "application/json" }
-  let text = ""
-  try {
-    text = await r.loadString()
-  } catch (e) {
-    const sc = (r.response && r.response.statusCode) || 0
-    if (sc === 401) { const err = new Error("401"); err.needLogin = true; throw err }
-    throw new Error("网络错误：" + (e && e.message ? e.message : e))
+function wait(ms) { return new Promise(function (r) { Timer.schedule(ms, false, r) }) }
+
+async function getJSON(path, tok, label) {
+  const tag = label || "数据"
+  let lastErr = null
+  for (let i = 0; i < 2; i++) {
+    const r = new Request(base() + path)
+    r.timeoutInterval = 120
+    r.headers = { "Authorization": "Bearer " + tok, "Accept": "application/json" }
+    let text = ""
+    try {
+      text = await r.loadString()
+    } catch (e) {
+      const sc = (r.response && r.response.statusCode) || 0
+      if (sc === 401) { const err = new Error("登录已过期"); err.needLogin = true; throw err }
+      const msg = String((e && e.message) || e)
+      if (/timeout|timed out|超时|timedout/i.test(msg)) {
+        lastErr = new Error("取「" + tag + "」超时（服务器响应慢，或手机没连公司 WiFi）")
+      } else if (/hostname|connection|resolve|offline|network|connect/i.test(msg)) {
+        lastErr = new Error("取「" + tag + "」连不上服务器（手机多半没连公司 WiFi）")
+      } else {
+        lastErr = new Error("取「" + tag + "」失败：" + msg)
+      }
+      if (i === 0) await wait(1500)
+      continue
+    }
+    const sc = (r.response && r.response.statusCode) || 200
+    if (sc === 401) { const err = new Error("登录已过期"); err.needLogin = true; throw err }
+    if (sc >= 400) { lastErr = new Error("取「" + tag + "」失败：HTTP " + sc); if (i === 0) await wait(1200); continue }
+    let j = null
+    try { j = JSON.parse(text) } catch (e) { lastErr = new Error("取「" + tag + "」返回内容不对"); if (i === 0) await wait(1200); continue }
+    if (Number(j.code) === 401 || j.error === "unauthorized") {
+      const err = new Error("登录已过期"); err.needLogin = true; throw err
+    }
+    if (Number(j.code) !== 200) { lastErr = new Error("取「" + tag + "」失败：" + (j.msg || j.message || "查询失败")); if (i === 0) await wait(1200); continue }
+    return j.data
   }
-  const sc = (r.response && r.response.statusCode) || 200
-  if (sc === 401) { const err = new Error("401"); err.needLogin = true; throw err }
-  let j = null
-  try { j = JSON.parse(text) } catch (e) { throw new Error("返回格式不对") }
-  if (Number(j.code) === 401 || j.error === "unauthorized") {
-    const err = new Error("401"); err.needLogin = true; throw err
-  }
-  if (Number(j.code) !== 200) throw new Error(j.msg || j.message || "查询失败")
-  return j.data
+  throw lastErr || new Error("取数失败")
 }
 
 /* ---------------- 聚合 ---------------- */
@@ -769,9 +786,9 @@ async function loadYear(year) {
 }
 
 async function fetchYear(year, tok) {
-  const a = await getJSON(P_REPORT + year, tok)
-  const b = await getJSON(P_STOCK, tok)
-  const c = await getJSON(P_USAGE + year, tok)
+  const a = await getJSON(P_REPORT + year, tok, "报表汇总")
+  const b = await getJSON(P_STOCK, tok, "光纤在库")
+  const c = await getJSON(P_USAGE + year, tok, "生产用量")
   const app = buildApp(year, a, b, c)
   writeCache(app)
   return app
@@ -792,7 +809,7 @@ async function main() {
     } else {
       const a = new Alert()
       a.title = "读不到数据"
-      a.message = String((err && err.message) || err)
+      a.message = String((err && err.message) || err) + "\n\n自查：用手机 Safari 打开 192.168.0.161:9513/others/ ，能打开说明网络没问题，点「知道了」再点右上角箭头重试；打不开就是手机没连公司 WiFi。"
       a.addAction("知道了")
       await a.present()
       return
