@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>护套产量 · 安装</title>
+<style>
+:root{--brand:#2E4FE0;--soft:#E8EDFF;--bg:#F4F6FA;--t1:#111C33;--t2:#6B7A99;--t3:#9AA6BF;--line:#E6EAF2}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"PingFang SC",sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:520px;margin:0 auto;padding:28px 18px 40px}
+.head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.head img{width:64px;height:64px;border-radius:15px;box-shadow:0 6px 16px rgba(27,42,107,.22)}
+.head h1{margin:0;font-size:22px;font-weight:700}
+.head p{margin:4px 0 0;font-size:12px;color:var(--t3)}
+.card{background:#fff;border:.5px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 4px 12px rgba(27,42,107,.06)}
+.card h2{margin:0 0 10px;font-size:14px;font-weight:600}
+.card ol{margin:0;padding-left:20px;font-size:13px;line-height:1.95;color:var(--t2)}
+.card ol b{color:var(--t1)}
+.btn{display:block;text-align:center;background:var(--brand);color:#fff;text-decoration:none;
+  font-size:16px;font-weight:600;padding:15px;border-radius:14px;box-shadow:0 8px 20px rgba(46,79,224,.28)}
+.btn2{display:block;text-align:center;background:var(--soft);color:var(--brand);text-decoration:none;
+  font-size:15px;font-weight:600;padding:13px;border-radius:14px;margin-top:10px}
+.tip{font-size:11.5px;color:var(--t3);line-height:1.8;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img src="icon.png" alt="icon">
+    <div>
+      <h1>护套产量</h1>
+      <p>SPL 外护生产汇总 · 手机版</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>一、先装一个免费的运行器</h2>
+    <ol>
+      <li>打开 App Store，搜索 <b>Scriptable</b>，安装（免费）。</li>
+    </ol>
+    <a class="btn2" href="https://apps.apple.com/cn/app/scriptable/id1405459188">去 App Store 安装 Scriptable</a>
+  </div>
+
+  <div class="card">
+    <h2>二、把脚本装进去</h2>
+    <ol>
+      <li>点下面的按钮下载脚本（会存到「文件 → 下载」）。</li>
+      <li>打开「文件」App → 下载 → 长按 <b>产量.js</b> → 共享 → 选 <b>Scriptable</b>，脚本会自动导入。</li>
+      <li>打开 Scriptable，点 <b>产量</b> 运行即可看到数据。</li>
+    </ol>
+    <a class="btn" href="%E4%BA%A7%E9%87%8F.js" download>下载脚本（产量.js）</a>
+    <div class="tip">如果下载后文件名变成「产量.js.txt」，长按重命名，把最后的 .txt 去掉即可。</div>
+  </div>
+
+  <div class="card">
+    <h2>三、做成桌面图标</h2>
+    <ol>
+      <li>打开「快捷指令」App → 新建快捷指令。</li>
+      <li>添加操作，搜索 <b>运行脚本</b>（Scriptable）→ 选择 <b>产量</b>。</li>
+      <li>点快捷指令右上角「…」→ 添加到主屏幕 → 图标选照片（用下面这张）→ 名称填 <b>产量</b>。</li>
+    </ol>
+    <a class="btn2" href="icon.png" download>保存图标到相册</a>
+    <div class="tip">打开图标时手机要连公司 WiFi；不在公司会显示上次的数据，并标注「离线缓存」。</div>
+  </div>
+</div>
+</body>
+</html>
