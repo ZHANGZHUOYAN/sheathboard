@@ -389,6 +389,8 @@ const USER_NAME = "zhangzhuoyan"
 // 预置登录令牌（30 天有效，失效后 App 会弹窗让你输一次密码，只存本机）
 const SEED_TOKEN = "339687ae-a2df-40ba-8858-770d855bded8"
 const SEED_EXP = 1800576000000   // 令牌到期时间
+// 内置账号指纹（加密后的密码，不是明文）：令牌失效时用它静默换新令牌，你不用手动登录
+const SEED_MD5 = "c7635bfd99248a2cdef8249ef7bfbef4"
 
 const K_TOKEN = "fiber_token"
 const K_EXP = "fiber_token_exp"
@@ -554,6 +556,11 @@ async function getToken(force) {
     if (t) return t
   }
   if (!force && SEED_TOKEN && Date.now() < SEED_EXP) return SEED_TOKEN
+  // 静默登录：用内置账号信息换新令牌，不用你手动登录
+  if (SEED_MD5) {
+    const t0 = await doLogin(SEED_MD5)
+    if (t0) return t0
+  }
   const pw = await askPassword()
   if (!pw) throw new Error("没有登录信息，打不开数据")
   const md = md5(pw)
@@ -794,6 +801,31 @@ async function fetchYear(year, tok) {
   return app
 }
 
+/* ---------------- 自查（出错时给一句明白话） ---------------- */
+async function diagnose(tok) {
+  const out = []
+  const items = [
+    ["内网报表网页", "http://192.168.0.161:9513/others/", false],
+    ["在库接口", base() + P_STOCK, true],
+    ["报表接口", base() + P_REPORT + new Date().getFullYear(), true]
+  ]
+  for (let k = 0; k < items.length; k++) {
+    const name = items[k][0], url = items[k][1], needTok = items[k][2]
+    const r = new Request(url)
+    r.timeoutInterval = 25
+    if (needTok) r.headers = { "Authorization": "Bearer " + tok, "Accept": "application/json" }
+    try {
+      const txt = await r.loadString()
+      const sc = (r.response && r.response.statusCode) || 200
+      out.push(name + "：通（HTTP " + sc + "，" + txt.length + " 字）" + (needTok ? "\n  开头=" + txt.slice(0, 90).replace(/\s+/g, " ") : ""))
+    } catch (e) {
+      const sc = (r.response && r.response.statusCode) || 0
+      out.push(name + "：不通（" + (sc ? "HTTP " + sc : "无响应") + "｜" + String((e && e.message) || e) + "）")
+    }
+  }
+  return out.join("\n")
+}
+
 /* ---------------- 主流程 ---------------- */
 async function main() {
   const tplPromise = loadTemplate()
@@ -809,9 +841,19 @@ async function main() {
     } else {
       const a = new Alert()
       a.title = "读不到数据"
-      a.message = String((err && err.message) || err) + "\n\n自查：用手机 Safari 打开 192.168.0.161:9513/others/ ，能打开说明网络没问题，点「知道了」再点右上角箭头重试；打不开就是手机没连公司 WiFi。"
-      a.addAction("知道了")
-      await a.present()
+      let diag = ""
+      try { diag = await diagnose(SEED_TOKEN) } catch (e) { diag = "自查没跑起来：" + String((e && e.message) || e) }
+      a.message = String((err && err.message) || err) + "\n\n—— 自查结果 ——\n" + diag + "\n\n点「复制自查」发我，我一眼就能看出卡在哪。"
+      a.addAction("复制自查")
+      a.addAction("关闭")
+      const pick = await a.present()
+      if (pick === 0) {
+        Pasteboard.copy(a.message)
+        const n = new Notification()
+        n.title = "已复制自查结果"
+        n.body = "发给大哥（我）就行"
+        n.schedule()
+      }
       return
     }
   }
