@@ -661,7 +661,8 @@ async function main() {
   const html = tpl.replace("/*DATA*/ null", function () { return JSON.stringify(app) })
   const wv = new WebView()
 
-  wv.addMessageHandler("sheathQuery", async function (msg) {
+  try {
+    wv.addMessageHandler("sheathQuery", async function (msg) {
     let q = msg
     if (typeof msg === "string") {
       try { q = JSON.parse(msg) } catch (err) { q = null }
@@ -681,7 +682,8 @@ async function main() {
     try {
       await wv.evaluateJavaScript("window.__applyRange && window.__applyRange(" + JSON.stringify(res) + ")")
     } catch (err) {}
-  })
+    })
+  } catch (err) {}
 
   await wv.loadHTML(html)
   await wv.present(true)
