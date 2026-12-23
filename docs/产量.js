@@ -36,8 +36,8 @@ body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .refresh:active{opacity:.6}
 
 /* chips */
-.chips{display:flex;gap:8px;overflow-x:auto;padding:14px 0 2px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
-.chips::-webkit-scrollbar{display:none}
+.chips{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:14px 0 2px}
+.chips .chip{width:100%;justify-content:center}
 .chip{flex:0 0 auto;display:flex;align-items:center;gap:4px;padding:9px 15px;border-radius:999px;
   font-size:13.5px;font-weight:500;color:var(--t2);background:var(--card);font-family:inherit;cursor:pointer;
   border:.5px solid var(--line);box-shadow:0 1px 3px rgba(27,42,107,.04);white-space:nowrap;
@@ -236,12 +236,11 @@ window.__APP__ = /*DATA*/ null;
     return p.join('.');
   }
   function coreMain(km){
-    if (km >= 10000) return {v:(km/10000).toFixed(2), u:'万'};
-    return {v:fmtNum(km,0), u:'km'};
+    return {v:(km/10000).toFixed(2), u:'万芯公里'};
   }
   function coreSub(km){
-    if (km >= 10000) return (km/10000).toFixed(2)+' 万';
-    return fmtNum(km,0)+' km';
+    if (km >= 10000) return (km/10000).toFixed(2)+' 万芯公里';
+    return fmtNum(km,0)+' 芯公里';
   }
   function sum(list, f){ var s=0; for(var i=0;i<list.length;i++) s+=f(list[i]); return s; }
 
@@ -265,19 +264,26 @@ window.__APP__ = /*DATA*/ null;
     if (key === 'custom'){ openSheet(); return; }
     var p = preset(key);
     if (!APP.data[key] && p && p.start){
-      fetchRange(p.start.slice(0,10), p.end.slice(0,10), key);
+      fetchRange(p.start, p.end, key);
       return;
     }
     state.key = key;
     renderAll();
   };
 
+  function fmtDT(s){ return s.slice(0,10).replace(/-/g,'/') + ' ' + s.slice(11,16); }
+  function fmtDTend(s, startStr){
+    var sameYear = s.slice(0,4) === startStr.slice(0,4);
+    var dp = sameYear ? s.slice(5,10).replace('-','/') : s.slice(0,10).replace(/-/g,'/');
+    return dp + ' ' + s.slice(11,16);
+  }
   function renderDate(){
     var p = preset(state.key);
     var d = APP.data[state.key];
     var el = document.getElementById('rangeDate');
-    if (p && p.start && p.end) el.textContent = p.start.slice(0,10).replace(/-/g,'/')+' — '+p.end.slice(0,10).replace(/-/g,'/');
-    else if (d) el.textContent = d.startText+' — '+d.endText;
+    if (d && d.startText) el.textContent = d.startText + ' — ' + d.endText;
+    else if (p && p.start) el.textContent = fmtDT(p.start) + ' — ' + fmtDTend(p.end, p.start);
+    else el.textContent = '';
     document.getElementById('offlineBadge').style.display = APP.offline ? '' : 'none';
   }
 
@@ -294,6 +300,7 @@ window.__APP__ = /*DATA*/ null;
     var avgCore = len>0 ? core/len : 0;
     var m = coreMain(core);
     var days = d.days||1;
+    var daysTxt = (Math.abs(days-Math.round(days))<0.05) ? String(Math.round(days)) : days.toFixed(1);
 
     var sorted = d.models.slice().sort(function(a,b){ return state.sortCore ? b[1]-a[1] : b[2]-a[2]; });
     var maxv = state.sortCore ? sorted[0][1] : sorted[0][2];
@@ -320,7 +327,7 @@ window.__APP__ = /*DATA*/ null;
       + '<div class="lab">芯公里总计</div>'
       + '<div class="big"><b>'+m.v+'</b><span>'+m.u+'</span></div>'
       + '<div class="foot"><span class="k">日均</span><span class="v">'+coreSub(core/days)+'</span>'
-      + '<span class="k">芯公里</span><span class="d">· 共 '+days+' 天</span></div>'
+      + '<span class="d">· 共 '+days+' 天</span></div>'
       + '</div>'
       + '<div class="duo">'
       + '  <div class="card mini"><div class="t">皮长总计</div>'
@@ -360,7 +367,7 @@ window.__APP__ = /*DATA*/ null;
   function openSheet(){
     var d = APP.data[state.key];
     var s = document.getElementById('dStart'), e = document.getElementById('dEnd');
-    if (d){ s.value = d.startText.replace(/\\//g,'-'); e.value = d.endText.replace(/\\//g,'-'); }
+    if (d && d.s){ s.value = d.s.slice(0,10); e.value = d.e.slice(0,10); }
     document.getElementById('mask').classList.add('on');
     document.getElementById('sheet').classList.add('on');
   }
@@ -398,14 +405,14 @@ window.__APP__ = /*DATA*/ null;
     }
     var url = state.base.replace(/\\/+$/,'') + '/cloud/discreteapi/sheathReport/sheathOutPut';
     var body = 'method=searchInfo'
-      + '&startTime=' + encodeURIComponent(s + ' 00:00:00')
-      + '&endTime=' + encodeURIComponent(e + ' 23:59:59')
+      + '&startTime=' + encodeURIComponent(s)
+      + '&endTime=' + encodeURIComponent(e)
       + '&cProdCodeStr=&cProdModelStr=&orderNum=&splIds=';
     fetch(url, {method:'POST', headers:{'Content-Type':'application/x-www-form-urlencoded'}, body:body})
       .then(function(r){ return r.json(); })
       .then(function(j){
         if (j.code !== 200) throw new Error(j.msg||'查询失败');
-        applyRange({ok:true, s:s, e:e, key:key, days:daysBetween(s,e), models:aggregate(j.data||[])});
+        applyRange({ok:true, s:s, e:e, key:key, days:spanDays(s,e), models:aggregate(j.data||[])});
       })
       .catch(function(err){
         applyRange({ok:false, msg:err.message});
@@ -419,9 +426,10 @@ window.__APP__ = /*DATA*/ null;
       return;
     }
     var ps = preset(res.key);
-    if (ps){ ps.start = res.s + ' 00:00:00'; ps.end = res.e + ' 23:59:59'; }
+    if (ps){ ps.start = res.s; ps.end = res.e; }
     APP.data[res.key] = {
-      startText: res.s.replace(/-/g,'/'), endText: res.e.replace(/-/g,'/'),
+      s: res.s, e: res.e,
+      startText: fmtDT(res.s), endText: fmtDTend(res.e, res.s),
       days: res.days, models: res.models
     };
     state.key = res.key;
@@ -434,8 +442,14 @@ window.__APP__ = /*DATA*/ null;
     if (!s || !e) return;
     if (s > e){ var t=s; s=e; e=t; }
     closeSheet();
-    fetchRange(s, e, 'custom');
+    fetchRange(s + ' 08:00:00', nextDayStr(e) + ' 08:00:00', 'custom');
   };
+
+  function nextDayStr(dstr){
+    var d = new Date(dstr.replace(/-/g,'/') + ' 12:00:00');
+    d.setDate(d.getDate()+1);
+    return ymd(d);
+  }
 
   function aggregate(rows){
     var map = {}, order = [];
@@ -450,18 +464,18 @@ window.__APP__ = /*DATA*/ null;
     return order.map(function(k){ return map[k]; });
   }
 
-  function daysBetween(s,e){
-    var a=new Date(s.replace(/-/g,'/')), b=new Date(e.replace(/-/g,'/'));
-    var d=Math.round((b-a)/86400000)+1;
-    return d>0?d:1;
+  function spanDays(s,e){
+    var a=new Date(s.replace(/-/g,'/')).getTime(), b=new Date(e.replace(/-/g,'/')).getTime();
+    var d=(b-a)/86400000;
+    if (!(d>0.02)) d=0.02;
+    return Math.round(d*100)/100;
   }
 
   function reloadCurrent(){
+    var d = APP.data[state.key];
+    if (d && d.s && d.e){ fetchRange(d.s, d.e, state.key); return; }
     var p = preset(state.key);
-    if (!p) return;
-    var s = p.start.slice(0,10), e = p.end.slice(0,10);
-    if (state.key==='custom'){ var d=APP.data.custom; s=d.startText.replace(/\\//g,'-'); e=d.endText.replace(/\\//g,'-'); }
-    fetchRange(s, e, state.key);
+    if (p && p.start) fetchRange(p.start, p.end, state.key);
   }
 
   // 更多页
@@ -539,26 +553,50 @@ function slash(s) { return s.replace(/-/g, "/") }
 function startOfDay(d) { return new Date(d.getFullYear(), d.getMonth(), d.getDate()) }
 function addDays(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n) }
 
-function buildRanges() {
-  const today = startOfDay(new Date())
-  const wd = today.getDay()               // 0=周日
-  const sinceMonday = (wd + 6) % 7
-  const monday = addDays(today, -sinceMonday)
-  const firstOfMonth = new Date(today.getFullYear(), today.getMonth(), 1)
-  const firstOfLast = new Date(today.getFullYear(), today.getMonth() - 1, 1)
-  const lastOfLast = addDays(firstOfMonth, -1)
+function ymdhms(d) {
+  return ymd(d) + " " + pad2(d.getHours()) + ":" + pad2(d.getMinutes()) + ":" + pad2(d.getSeconds())
+}
+
+// 口径与报表页「快捷选择」完全一致：班次按 08:00 起算，本周/上周按周日为周首
+function buildRanges(now) {
+  const d = function (n) { return ymd(addDays(now, n)) }
+  const weekStart = addDays(now, -now.getDay())            // 0=周日
+  const lastWeekStart = addDays(weekStart, -7)
+  const lastWeekEnd = addDays(weekStart, -1)
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1)
+  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1)
+  const lastMonthEnd = addDays(monthStart, -1)
+  const nowStr = ymdhms(now)
 
   return [
-    { key: "today",      title: "今日",   s: today,           e: today },
-    { key: "yesterday",  title: "昨日",   s: addDays(today,-1), e: addDays(today,-1) },
-    { key: "dayBefore",  title: "前日",   s: addDays(today,-2), e: addDays(today,-2) },
-    { key: "dayBefore2", title: "上前日", s: addDays(today,-3), e: addDays(today,-3) },
-    { key: "thisWeek",   title: "本周",   s: monday,          e: today },
-    { key: "lastWeek",   title: "上周",   s: addDays(monday,-7), e: addDays(monday,-1) },
-    { key: "thisMonth",  title: "本月",   s: firstOfMonth,    e: today },
-    { key: "lastMonth",  title: "上月",   s: firstOfLast,     e: lastOfLast },
-    { key: "custom",     title: "自定义", s: addDays(today,-6), e: today }
+    { key: "today",      title: "今日",   s: d(0) + " 08:00:00",  e: nowStr },
+    { key: "yesterday",  title: "昨日",   s: d(-1) + " 08:00:00", e: d(0) + " 08:00:00" },
+    { key: "dayBefore",  title: "前日",   s: d(-2) + " 08:00:00", e: d(-1) + " 08:00:00" },
+    { key: "dayBefore2", title: "上前日", s: d(-3) + " 08:00:00", e: d(-2) + " 08:00:00" },
+    { key: "thisWeek",   title: "本周",   s: ymd(weekStart) + " 08:00:00", e: nowStr },
+    { key: "lastWeek",   title: "上周",   s: ymd(lastWeekStart) + " 00:00:00", e: ymd(lastWeekEnd) + " 23:59:59" },
+    { key: "thisMonth",  title: "本月",   s: ymd(monthStart) + " 00:00:00", e: nowStr },
+    { key: "lastMonth",  title: "上月",   s: ymd(lastMonthStart) + " 00:00:00", e: ymd(lastMonthEnd) + " 23:59:59" },
+    { key: "custom",     title: "自定义", s: d(-1) + " 08:00:00", e: nowStr }
   ]
+}
+
+function spanDays(s, e) {
+  const a = new Date(s.replace(/-/g, "/")).getTime()
+  const b = new Date(e.replace(/-/g, "/")).getTime()
+  let d = (b - a) / 86400000
+  if (!(d > 0.02)) d = 0.02
+  return Math.round(d * 100) / 100
+}
+
+function textStart(s) {
+  return s.slice(0, 10).replace(/-/g, "/") + " " + s.slice(11, 16)
+}
+
+function textEnd(s, startStr) {
+  const sameYear = s.slice(0, 4) === startStr.slice(0, 4)
+  const datePart = sameYear ? s.slice(5, 10).replace("-", "/") : s.slice(0, 10).replace(/-/g, "/")
+  return datePart + " " + s.slice(11, 16)
 }
 
 async function fetchRows(base, s, e) {
@@ -567,8 +605,8 @@ async function fetchRows(base, s, e) {
   req.headers = { "Content-Type": "application/x-www-form-urlencoded; charset=utf-8" }
   req.timeoutInterval = 15
   req.body = "method=searchInfo"
-    + "&startTime=" + encodeURIComponent(ymd(s) + " 00:00:00")
-    + "&endTime=" + encodeURIComponent(ymd(e) + " 23:59:59")
+    + "&startTime=" + encodeURIComponent(s)
+    + "&endTime=" + encodeURIComponent(e)
     + "&cProdCodeStr=&cProdModelStr=&orderNum=&splIds="
   const json = await req.loadJSON()
   if (!json || Number(json.code) !== 200) {
@@ -576,7 +614,6 @@ async function fetchRows(base, s, e) {
   }
   return json.data || []
 }
-
 function aggregate(rows) {
   const map = {}
   const order = []
@@ -624,13 +661,10 @@ function writeCache(app) {
 
 async function buildData() {
   const base = BASE_DEFAULT
-  const ranges = buildRanges()
+  const now = new Date()
+  const ranges = buildRanges(now)
   const presets = ranges.map(function (r) {
-    return {
-      key: r.key, title: r.title,
-      start: ymd(r.s) + " 00:00:00",
-      end: ymd(r.e) + " 23:59:59"
-    }
+    return { key: r.key, title: r.title, start: r.s, end: r.e }
   })
 
   const settled = await Promise.all(ranges.map(function (r) {
@@ -646,9 +680,11 @@ async function buildData() {
     const got = settled[i]
     if (!got.rows) { failed++; continue }
     data[r.key] = {
-      startText: slash(ymd(r.s)),
-      endText: slash(ymd(r.e)),
-      days: daysBetween(r.s, r.e),
+      s: r.s,
+      e: r.e,
+      startText: textStart(r.s),
+      endText: textEnd(r.e, r.s),
+      days: spanDays(r.s, r.e),
       models: aggregate(got.rows)
     }
   }
@@ -707,10 +743,10 @@ async function main() {
     let res
     try {
       if (!q || !q.s || !q.e) throw new Error("日期不完整")
-      const rows = await fetchRows(BASE_DEFAULT, new Date(q.s), new Date(q.e))
+      const rows = await fetchRows(BASE_DEFAULT, q.s, q.e)
       res = {
         ok: true, s: q.s, e: q.e, key: q.key || "custom",
-        days: daysBetween(new Date(q.s), new Date(q.e)),
+        days: spanDays(q.s, q.e),
         models: aggregate(rows)
       }
     } catch (err) {
