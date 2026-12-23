@@ -32,6 +32,7 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
 .ico img{width:74px;height:74px;border-radius:17px;box-shadow:0 6px 16px rgba(27,42,107,.2)}
 .ico span{font-size:12px;color:var(--t3);line-height:1.8}
 .warn{background:#FFF7E8;border-color:#FFE3B0}
+  .note{background:#F1F4FF;border:1px solid #D9E1FB;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.7;color:#26327A}
 .warn h2{color:#8A5A00}
 .foot{text-align:center;font-size:11px;color:var(--t3);margin-top:18px;line-height:1.9}
 </style>
@@ -106,18 +107,21 @@ body{margin:0;background:var(--bg);color:var(--t1);font-family:-apple-system,"Pi
     <h2><span class="num">4</span>每天怎么用</h2>
     <ol>
       <li>手机连上<b>公司 WiFi</b>，点桌面「产量」图标。</li>
-      <li>顶部横排选时间：<b>今日 / 昨日 / 前日 / 上前日 / 本周 / 上周 / 本月 / 上月</b>。</li>
-      <li>点最右边 <b>自定义</b> → 选两个日期 → 点 <b>确定</b>，就能查任意区间。</li>
+      <li>顶部八个方块选时间：<b>今日 / 昨日 / 前日 / 上前日 / 本周 / 上周 / 本月 / 上月</b>，按钮下面那行小字会显示这次查的<b>具体起止时刻</b>。</li>
+      <li>点 <b>自定义</b> → 选开始日和结束日 → 点 <b>确定</b>，查的是「开始日 08:00 到 结束日次日 08:00」。</li>
       <li>下面按型号列出，右上角按钮可切换 <b>按芯公里</b> / <b>按皮长</b> 排序。</li>
-      <li>右上角圆形箭头 = 重新取数。</li>
+      <li>日期行右端的圆形箭头 = 重新取数。</li>
     </ol>
+    <div class="note" style="margin-top:10px">
+      <b>时间和报表页「快捷选择」完全一样（按 08:00 分班）：</b>今日 = 今天 08:00 到现在；昨日 = 昨天 08:00 到今天 08:00；前日、上前日同理往前推；本周从<b>本周日 08:00</b> 到现在；上周从上周日 00:00 到上周六 23:59；本月从 1 号 00:00 到现在；上月是全月。所以这里的数字和报表页同一选项的数字一致。
+    </div>
   </div>
 
   <div class="card warn">
     <h2>出问题先看这里</h2>
     <ol>
       <li><b>显示「离线缓存」</b>：没连公司 WiFi，连上后点右上角箭头刷新。</li>
-      <li><b>点时间胶囊没反应</b>：说明用的还是旧脚本，按第 2 步装新的。</li>
+      <li><b>数字和报表页不一样</b>：说明还是旧脚本（旧的按整天 00:00—24:00 算），按第 2 步装 12-23 新版，装完数字就一致了。</li>
       <li><b>打开白屏或转圈不停</b>：关掉重开一次；还不行就确认 WiFi 能打开报表网页。</li>
       <li><b>查不到某个区间</b>：那段时间没有产量记录，或刚好服务器在维护。</li>
       <li><b>主屏幕图标点了没反应</b>：进快捷指令点一下「产量」试运行，能跑通说明图标没问题，重开一次桌面图标。</li>
