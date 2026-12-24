@@ -387,8 +387,8 @@ window.__APP__ = /*DATA*/ null;
 
 const USER_NAME = "zhangzhuoyan"
 // 预置登录令牌（30 天有效，失效后 App 会弹窗让你输一次密码，只存本机）
-const SEED_TOKEN = "339687ae-a2df-40ba-8858-770d855bded8"
-const SEED_EXP = 1800576000000   // 令牌到期时间
+const SEED_TOKEN = "210f35b9-6773-436f-9cb0-5c947da6dbd9"
+const SEED_EXP = 1800670901153   // 令牌到期时间
 // 内置账号指纹（加密后的密码，不是明文）：令牌失效时用它静默换新令牌，你不用手动登录
 const SEED_MD5 = "c7635bfd99248a2cdef8249ef7bfbef4"
 
